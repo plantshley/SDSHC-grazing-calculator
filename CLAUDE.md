@@ -775,6 +775,11 @@ are split across both sheets under the same heading, shared classes in
 file**: they are one selector deep, so any `.something .hint { font-size }` added
 later beats them. Match the depth of whatever is winning.
 
+**The share image is drawn in the chosen face too.** `imageFontFamily()` in
+`export.js` reads `--font` off the page at export time. Its palette stays
+hard-coded light, because the reader's theme is not ours to guess, but the font
+is the author's choice. Same in the farm budget.
+
 `--green` means a positive number, not an action. `--sky` is the one loud button
 per screen and the KPI card edge. Colour is never the only signal. `--cost` /
 `--cost-bg` is for something to go and fix (`.result-missing`, `.step-missing`,

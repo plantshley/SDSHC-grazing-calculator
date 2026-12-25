@@ -1363,6 +1363,32 @@ test('Mono is a third font choice and a bad stored value is not', async () => {
   prefs.setFont('browser')
 })
 
+test('the share image is drawn in the typeface chosen on the font toggle', async () => {
+  // jsdom loads no stylesheet, so the page's own --font rules are lifted out of
+  // styles.css and put into the document: the test then runs the real stacks
+  // through the real toggle.
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+  const root = css.match(/\n  --font:[^;]+;/)[0]
+  const choices = css.match(/\[data-font="(classic|mono)"\] \{\s*--font:[^;]+;\s*\}/g)
+  assert.equal(choices.length, 2)
+  const style = document.createElement('style')
+  style.textContent = `:root {${root}}\n${choices.join('\n')}`
+  document.head.appendChild(style)
+
+  const { imageFontFamily } = await import('../src/export.js')
+  const seg = (choice) => $(`[data-font-choice="${choice}"]`)
+  try {
+    click(seg('mono'))
+    assert.match(imageFontFamily(), /JetBrains Mono/)
+    click(seg('classic'))
+    assert.match(imageFontFamily(), /^Arial/)
+    click(seg('browser'))
+    assert.match(imageFontFamily(), /^system-ui/)
+  } finally {
+    style.remove()
+  }
+})
+
 test('the browser bar colour follows the theme toggle', async () => {
   const prefs = await import('../src/prefs.js')
   const meta = () => $('meta[name="theme-color"]').getAttribute('content')

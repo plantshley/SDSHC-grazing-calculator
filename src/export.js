@@ -129,6 +129,21 @@ const PAD = 56
  * headline answers, the figures they were built from, and enough provenance
  * that the image still means something a season later.
  */
+/**
+ * The page's `--font` stack, which the font toggle sets through [data-font].
+ *
+ * Every family in it is one the device already has (no webfont is loaded), so
+ * the canvas can draw in it straight away. Read through the document's own
+ * window rather than a bare global; with no layout available it falls back to
+ * the stack the image always used.
+ */
+export function imageFontFamily() {
+  const root = document.documentElement
+  const view = root?.ownerDocument?.defaultView
+  const family = view?.getComputedStyle?.(root).getPropertyValue('--font').trim()
+  return family || 'system-ui, sans-serif'
+}
+
 /** The KPI band: every answer in ONE row, equal width, equal height. */
 const CARD_H = 132
 const CARD_GAP = 20
@@ -150,6 +165,11 @@ export function downloadPNG(calc, res) {
   }
   ctx.scale(dpr, dpr)
 
+  // The typeface the producer chose on the font toggle, read at the moment of
+  // export. Unlike the palette below, this is not the reader's to guess at: it
+  // is the author's choice, and the image should look like the page they saw.
+  const family = imageFontFamily()
+
   // Always the light palette. The image leaves the app and lands in a text
   // message or a printout, where the reader's theme is not ours to guess.
   const ink = '#222222'
@@ -164,12 +184,12 @@ export function downloadPNG(calc, res) {
   let y = PAD
 
   ctx.fillStyle = brand
-  ctx.font = 'bold 34px system-ui, sans-serif'
+  ctx.font = `bold 34px ${family}`
   ctx.fillText('SDSHC Grazing Calculator', PAD, y + 30)
   y += 52
 
   ctx.fillStyle = muted
-  ctx.font = '20px system-ui, sans-serif'
+  ctx.font = `20px ${family}`
   fitText(ctx, lines.subtitle, PAD, y + 18, W - PAD * 2)
   y += 48
 
@@ -200,22 +220,22 @@ export function downloadPNG(calc, res) {
       ctx.fillRect(x, y, cardW, 4)
 
       ctx.fillStyle = muted
-      ctx.font = '19px system-ui, sans-serif'
+      ctx.font = `19px ${family}`
       fitText(ctx, h.label, x + 22, y + 40, cardW - 44)
 
       ctx.fillStyle = green
-      ctx.font = `bold ${valueSize}px system-ui, sans-serif`
+      ctx.font = `bold ${valueSize}px ${family}`
       fitText(ctx, h.value, x + 22, y + 92, cardW - 44)
 
       if (h.note) {
         ctx.fillStyle = muted
-        ctx.font = '16px system-ui, sans-serif'
+        ctx.font = `16px ${family}`
         fitText(ctx, h.note, x + 22, y + 116, cardW - 44)
       }
     })
     y += CARD_H + 26
   }
-  ctx.font = '20px system-ui, sans-serif'
+  ctx.font = `20px ${family}`
   for (const [label, value] of lines.rows) {
     // The value is drawn first and its width reserved, so a long label is the
     // one that gets shortened. The figure is the point of the image.
@@ -231,10 +251,10 @@ export function downloadPNG(calc, res) {
 
   y += 22
   ctx.fillStyle = muted
-  ctx.font = '16px system-ui, sans-serif'
+  ctx.font = `16px ${family}`
   // Which worksheet this came out of, in the image's own words. A picture
   // landing in a text message has to say what it is a picture OF.
-  ctx.fillText(lines.footnote, PAD, y)
+  fitText(ctx, lines.footnote, PAD, y, W - PAD * 2)
 
   canvas.toBlob((blob) => {
     if (blob) download(safeFilename(calc, 'png'), blob)
